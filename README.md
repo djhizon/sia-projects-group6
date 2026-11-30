@@ -11,12 +11,16 @@ System Integration and Architecture (SIA) · BSIT 3-3
 
 **Demo videos** (silent, with subtitles): [Project 2 — SIA Learn](demo-videos/Project2-LMS-demo.mp4) (3:14) · [Project 3 — Seminar Registration](demo-videos/Project3-Seminar-demo.mp4) (5:16, ends with a live recording of the real email and a real phone scan).
 
+**Project 2 — SIA Learn**
+
 https://github.com/user-attachments/assets/b23f63b3-91ed-4746-a249-a610e7ae02c7
+
+**Project 3 — Seminar Registration**
 
 https://github.com/user-attachments/assets/18112260-8a45-4f8b-a78e-8bc78b562f25
 
 
-Each project folder has its own README with full details. Project 3's tests: `python -m pytest -q` (47 pass).
+Each project folder has its own README with full details. Project 3's tests: `python -m pytest -q` (52 pass).
 
 ## Code size
 Non-blank lines in this repository (excluding the bundled `html5-qrcode.min.js` scanner library):
