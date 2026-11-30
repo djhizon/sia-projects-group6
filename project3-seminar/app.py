@@ -34,9 +34,13 @@ except ImportError:  # dotenv is optional
     pass
 
 import email_service
+import turnstile
 import qr_service
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+# Vercel's disk is read-only except /tmp, so the live site keeps its data there
+# (temporary: it can be cleared when Vercel restarts the app).
+RUNTIME_DIR = "/tmp/seminar" if os.getenv("VERCEL") else BASE_DIR
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$")
 # Accepts PH mobile (09XXXXXXXXX / +639XXXXXXXXX) or any 7-15 digit number
@@ -53,10 +57,10 @@ def create_app(test_config=None):
         SECRET_KEY=env("SECRET_KEY") or secrets.token_hex(32),
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
-        DATABASE=env("DATABASE_PATH", os.path.join(BASE_DIR, "instance", "seminar.db")),
+        DATABASE=env("DATABASE_PATH", os.path.join(RUNTIME_DIR, "instance", "seminar.db")),
         # QR images are kept out of static/ and named <random token>.png
-        QR_FOLDER=env("QR_FOLDER", os.path.join(BASE_DIR, "instance", "qrcodes")),
-        OUTBOX_FOLDER=env("OUTBOX_FOLDER", os.path.join(BASE_DIR, "outbox")),
+        QR_FOLDER=env("QR_FOLDER", os.path.join(RUNTIME_DIR, "instance", "qrcodes")),
+        OUTBOX_FOLDER=env("OUTBOX_FOLDER", os.path.join(RUNTIME_DIR, "outbox")),
         ADMIN_PASSWORD=env("ADMIN_PASSWORD", "admin123"),
         EVENT_NAME=env("EVENT_NAME", "System Integration & Architecture Seminar 2026"),
         EVENT_DATE=env("EVENT_DATE", "December 12, 2026 - 8:00 AM to 5:00 PM"),
@@ -71,6 +75,14 @@ def create_app(test_config=None):
         EMAIL_PROVIDER=env("EMAIL_PROVIDER", "smtp").lower(),
         GRAPH_CONFIG_DIR=env("GRAPH_CONFIG_DIR", "~/.config/simple-auth"),
         GRAPH_SENDER=env("GRAPH_SENDER"),
+        # For hosting (Vercel): the same Graph settings as environment variables
+        GRAPH_TENANT_ID=env("GRAPH_TENANT_ID"),
+        GRAPH_CLIENT_ID=env("GRAPH_CLIENT_ID"),
+        GRAPH_CERT_THUMBPRINT=env("GRAPH_CERT_THUMBPRINT"),
+        GRAPH_PRIVATE_KEY_B64=env("GRAPH_PRIVATE_KEY_B64"),
+        # Cloudflare Turnstile bot check on the registration form (live site)
+        TURNSTILE_SITE_KEY=env("TURNSTILE_SITE_KEY"),
+        TURNSTILE_SECRET_KEY=env("TURNSTILE_SECRET_KEY"),
         TESTING=False,
     )
     if test_config:
@@ -185,6 +197,7 @@ def create_app(test_config=None):
                                date=app.config["EVENT_DATE"],
                                venue=app.config["EVENT_VENUE"]),
                     is_admin=session.get("is_admin", False),
+                    turnstile_site_key=app.config["TURNSTILE_SITE_KEY"] if app.config["TURNSTILE_SECRET_KEY"] else "",
                     csrf_token=session.get("csrf", ""))
 
     # ------------------------------------------------- STEP 1: registration
@@ -214,6 +227,11 @@ def create_app(test_config=None):
                                    "Check your inbox for your ticket or contact the organizers.")
             if not errors and stats()["total"] >= app.config["EVENT_CAPACITY"]:
                 errors["form"] = "Sorry, registration is full."
+            if not errors and app.config["TURNSTILE_SECRET_KEY"]:
+                ip = (request.headers.get("X-Forwarded-For") or request.remote_addr or "").split(",")[0].strip()
+                if not turnstile.verify(app.config["TURNSTILE_SECRET_KEY"],
+                                        request.form.get("cf-turnstile-response", ""), ip):
+                    errors["form"] = "Please complete the \"I'm not a robot\" check, then register again."
 
             if not errors:
                 # ------------------------------ STEP 2: DB row + unique QR

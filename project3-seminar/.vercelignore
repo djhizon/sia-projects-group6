@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+.venv/
+instance/
+outbox/
+tests/
+__pycache__/
+.pytest_cache/
+*.pdf
+*.pem
+static/qrcodes/
+requirements-dev.txt
+.DS_Store

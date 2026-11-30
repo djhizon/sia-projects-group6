@@ -24,7 +24,8 @@ def app(tmp_path):
         "QR_FOLDER": str(tmp_path / "qrcodes"),
         "OUTBOX_FOLDER": str(tmp_path / "outbox"),
         "SMTP_USER": "", "SMTP_PASSWORD": "",
-        "EMAIL_PROVIDER": "smtp", "GRAPH_CONFIG_DIR": str(tmp_path / "no-graph"), "GRAPH_SENDER": "",
+        "EMAIL_PROVIDER": "smtp", "GRAPH_CONFIG_DIR": str(tmp_path / "no-graph"), "GRAPH_SENDER": "", "GRAPH_TENANT_ID": "", "GRAPH_CLIENT_ID": "", "GRAPH_CERT_THUMBPRINT": "", "GRAPH_PRIVATE_KEY_B64": "",
+        "TURNSTILE_SITE_KEY": "", "TURNSTILE_SECRET_KEY": "",
         "ADMIN_PASSWORD": "test-pass",
     })
     os.makedirs(app.config["QR_FOLDER"], exist_ok=True)
@@ -492,3 +493,47 @@ class TestStep3Graph:
         login(client)
         html = client.get("/admin").get_data(as_text=True)
         assert "Microsoft Graph (no-reply@school.test)" in html
+
+
+# ------------------------------------------- live-site extras (Vercel)
+class TestLiveSite:
+    def test_turnstile_blocks_registration_without_check(self, app, client, monkeypatch):
+        import turnstile
+        seen = []
+        monkeypatch.setattr(turnstile, "_post", lambda url, data: seen.append(data) or {"success": False})
+        app.config.update(TURNSTILE_SITE_KEY="site-x", TURNSTILE_SECRET_KEY="secret-x")
+        html = register(client, **{"cf-turnstile-response": "bad-token"}).get_data(as_text=True)
+        assert "not a robot" in html
+        assert get_row(app) is None                              # nothing saved, no email sent
+        assert b"secret=secret-x" in seen[0] and b"response=bad-token" in seen[0]
+
+    def test_turnstile_missing_token_is_rejected_without_network(self, app, client, monkeypatch):
+        import turnstile
+        monkeypatch.setattr(turnstile, "_post", lambda *a: pytest.fail("no call expected"))
+        app.config.update(TURNSTILE_SITE_KEY="site-x", TURNSTILE_SECRET_KEY="secret-x")
+        register(client)
+        assert get_row(app) is None
+
+    def test_turnstile_pass_allows_registration(self, app, client, monkeypatch):
+        import turnstile
+        monkeypatch.setattr(turnstile, "_post", lambda url, data: {"success": True})
+        app.config.update(TURNSTILE_SITE_KEY="site-x", TURNSTILE_SECRET_KEY="secret-x")
+        register(client, **{"cf-turnstile-response": "good-token"})
+        assert get_row(app)["email_status"] == "saved"
+
+    def test_form_shows_widget_only_when_configured(self, app, client):
+        assert "cf-turnstile" not in client.get("/").get_data(as_text=True)
+        app.config.update(TURNSTILE_SITE_KEY="site-x", TURNSTILE_SECRET_KEY="secret-x")
+        html = client.get("/").get_data(as_text=True)
+        assert 'data-sitekey="site-x"' in html and "challenges.cloudflare.com/turnstile" in html
+
+    def test_graph_key_from_env_variable(self, app, client, graph_dir, fake_graph, tmp_path):
+        import base64
+        pem = (graph_dir / "graph-key.pem").read_bytes()
+        app.config.update(EMAIL_PROVIDER="graph", GRAPH_CONFIG_DIR=str(tmp_path / "none"),
+                          GRAPH_TENANT_ID="tenant-y", GRAPH_CLIENT_ID="client-y",
+                          GRAPH_CERT_THUMBPRINT="ABCDEF01", GRAPH_SENDER="no-reply@school.test",
+                          GRAPH_PRIVATE_KEY_B64=base64.b64encode(pem).decode())
+        register(client)
+        assert get_row(app)["email_status"] == "sent"
+        assert "/tenant-y/oauth2/v2.0/token" in fake_graph[0][0]

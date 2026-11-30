@@ -96,6 +96,9 @@ The old `static/qrcodes/` folder is no longer used (QR images now live in `insta
 
 > **Tip:** school/campus Wi-Fi often blocks outgoing email (port 587), which shows up as a timeout. Connect the laptop to your **phone's hotspot** and try again.
 
+#### Live site (Vercel)
+`vercel.json` runs `app.py` as a Vercel Python function. On Vercel the database, QR images and outbox live in `/tmp` (temporary). Settings are Vercel environment variables: `EMAIL_PROVIDER=graph`, `GRAPH_*` (including `GRAPH_PRIVATE_KEY_B64`), `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY`, `ADMIN_PASSWORD`, `SECRET_KEY` and `EVENT_CAPACITY`. With Turnstile set, a registration is accepted only after Cloudflare confirms the "I'm not a robot" check.
+
 ### Step 4 — On-site Check-in Scanner (Event Day)
 - **/checkin** works three ways:
   1. **Laptop/phone camera** — click *Start camera* and point it at the QR.

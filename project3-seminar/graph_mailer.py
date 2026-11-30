@@ -60,9 +60,11 @@ def load_settings(cfg):
         if cfg.get(k):
             s[k] = cfg[k]
     s["GRAPH_KEY_FILE"] = os.path.expanduser(cfg.get("GRAPH_KEY_FILE") or os.path.join(folder, "graph-key.pem"))
+    if cfg.get("GRAPH_PRIVATE_KEY_B64"):  # hosting: the PEM key, base64-encoded, in an env var
+        s["GRAPH_KEY_PEM"] = base64.b64decode(cfg["GRAPH_PRIVATE_KEY_B64"])
     missing = [k for k in ("GRAPH_TENANT_ID", "GRAPH_CLIENT_ID", "GRAPH_CERT_THUMBPRINT", "GRAPH_SENDER")
                if not s.get(k)]
-    if not os.path.isfile(s["GRAPH_KEY_FILE"]):
+    if not s.get("GRAPH_KEY_PEM") and not os.path.isfile(s["GRAPH_KEY_FILE"]):
         missing.append("GRAPH_KEY_FILE")
     if missing:
         raise ValueError("Microsoft Graph is not set up (missing: " + ", ".join(missing) + ")")
@@ -83,8 +85,11 @@ def _client_assertion(s, token_url):
     claims = {"aud": token_url, "iss": s["GRAPH_CLIENT_ID"], "sub": s["GRAPH_CLIENT_ID"],
               "jti": str(uuid.uuid4()), "nbf": now, "iat": now, "exp": now + 600}
     unsigned = _b64url(json.dumps(header).encode()) + "." + _b64url(json.dumps(claims).encode())
-    with open(s["GRAPH_KEY_FILE"], "rb") as fh:
-        key = serialization.load_pem_private_key(fh.read(), password=None)
+    pem = s.get("GRAPH_KEY_PEM")
+    if not pem:
+        with open(s["GRAPH_KEY_FILE"], "rb") as fh:
+            pem = fh.read()
+    key = serialization.load_pem_private_key(pem, password=None)
     sig = key.sign(unsigned.encode(), padding.PKCS1v15(), hashes.SHA256())
     return unsigned + "." + _b64url(sig)
 

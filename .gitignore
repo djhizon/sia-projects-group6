@@ -15,3 +15,9 @@ project3-seminar/outbox/
 __pycache__/
 .pytest_cache/
 *.pem
+
+# Vercel
+.vercel/
+.env*
+!project3-seminar/.env.example
+LIVE-ADMIN-PASSWORD.txt
