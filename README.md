@@ -9,6 +9,8 @@ System Integration and Architecture (SIA) · BSIT 3-3
 
 **Live sites:** [sia-learn-group6.vercel.app](https://sia-learn-group6.vercel.app) (Project 2) · [sia-seminar-group6.vercel.app](https://sia-seminar-group6.vercel.app) (Project 3). The live Project 3 sends real emails through Microsoft Graph, has a Cloudflare Turnstile "I'm not a robot" check, a 50-registration cap, and keeps its data in temporary storage (it can reset).
 
+**Demo videos** (silent, with subtitles): [Project 2 — SIA Learn](demo-videos/Project2-LMS-demo.mp4) (3:14) · [Project 3 — Seminar Registration](demo-videos/Project3-Seminar-demo.mp4) (5:16, ends with a live recording of the real email and a real phone scan).
+
 Each project folder has its own README with full details. Project 3's tests: `python -m pytest -q` (47 pass).
 
 ## Group 6 SIA
