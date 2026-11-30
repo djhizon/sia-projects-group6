@@ -11,6 +11,11 @@ System Integration and Architecture (SIA) · BSIT 3-3
 
 **Demo videos** (silent, with subtitles): [Project 2 — SIA Learn](demo-videos/Project2-LMS-demo.mp4) (3:14) · [Project 3 — Seminar Registration](demo-videos/Project3-Seminar-demo.mp4) (5:16, ends with a live recording of the real email and a real phone scan).
 
+https://github.com/user-attachments/assets/b23f63b3-91ed-4746-a249-a610e7ae02c7
+
+https://github.com/user-attachments/assets/18112260-8a45-4f8b-a78e-8bc78b562f25
+
+
 Each project folder has its own README with full details. Project 3's tests: `python -m pytest -q` (47 pass).
 
 ## Group 6 SIA
