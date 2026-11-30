@@ -18,6 +18,24 @@ https://github.com/user-attachments/assets/18112260-8a45-4f8b-a78e-8bc78b562f25
 
 Each project folder has its own README with full details. Project 3's tests: `python -m pytest -q` (47 pass).
 
+## Code size
+Non-blank lines in this repository (excluding the bundled `html5-qrcode.min.js` scanner library):
+
+| Project | Code | Lines |
+|---|---|---|
+| Project 2 — SIA Learn | JavaScript app (`assets/app.js`) | 864 |
+| | Course content: 16 topics of slides, readings, quizzes, activities (`content/*.js`) | 3,947 |
+| | PowerPoint generator (`tools/build_pptx.py`) | 703 |
+| | HTML + CSS | 242 |
+| | **Total** | **5,756** |
+| Project 3 — Seminar Registration | Python app (Flask, QR, email, Graph, Turnstile) | 844 |
+| | Automated tests (52 tests) | 457 |
+| | HTML templates | 378 |
+| | CSS, SQL, launch scripts, Vercel config | 138 |
+| | **Total** | **1,817** |
+
+Secrets are never in the code: Project 3 reads its email key, admin password and CAPTCHA secret from environment variables (`.env` locally, Vercel settings online). `.env.example` lists every setting with blank values.
+
 ## Group 6 SIA
 - Hizon, Dustin Jay D. (developed these outputs)
 - Falame, Egian Ceazar G.
