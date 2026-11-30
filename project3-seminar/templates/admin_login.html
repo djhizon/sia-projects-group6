@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Staff login{% endblock %}
+{% block wrapclass %}narrow{% endblock %}
+{% block content %}
+<div class="card" style="max-width:400px;margin:40px auto">
+  <h2>Staff login</h2>
+  <p class="muted small">For organizers and check-in staff only.</p>
+  {% if error %}<div class="alert error">{{ error }}</div>{% endif %}
+  <form method="post">
+    <label for="password">Password</label>
+    <input type="password" id="password" name="password" autofocus required>
+    <button class="btn block" type="submit">Log in</button>
+  </form>
+</div>
+{% endblock %}

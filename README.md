@@ -1,0 +1,17 @@
+# SIA Projects — Group 6
+
+System Integration and Architecture (SIA) · BSIT 3-3
+
+| Project | What it is | How to run | Guide |
+|---|---|---|---|
+| [Project 2 — SIA Learn](project2-lms/) | Web-based LMS for all 16 SIA topics: slides, readings, quizzes, activities, gradebook, plus 16 PowerPoint decks | Open `project2-lms/index.html` in a browser | [PDF](project2-lms/Project%202%20-%20SIA%20Learn%20Instruction%20Guide.pdf) |
+| [Project 3 — Seminar Registration](project3-seminar/) | Flask app: registration form → SQLite → unique QR ticket → email → on-site QR check-in | `cd project3-seminar && ./run_mac_linux.sh` (or `run_windows.bat`), then open http://127.0.0.1:8000 | [PDF](project3-seminar/Project%203%20-%20Seminar%20Registration%20Instruction%20Guide.pdf) |
+
+Each project folder has its own README with full details. Project 3's tests: `python -m pytest -q` (47 pass).
+
+## Group 6 SIA
+- Hizon, Dustin Jay D. (developed these outputs)
+- Falame, Egian Ceazar G.
+- Esmiller, Euan Matthew P.
+- Manzano, Joshua Kurt M.
+- Panes, Lawrence L.

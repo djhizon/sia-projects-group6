@@ -1,0 +1,17 @@
+# private / local only
+CLAUDE.md
+DEMO-SCRIPT.md
+.claude/
+videos/
+submit/
+guides/
+.DS_Store
+
+# Project 3 secrets and runtime data
+project3-seminar/.env
+project3-seminar/.venv/
+project3-seminar/instance/
+project3-seminar/outbox/
+__pycache__/
+.pytest_cache/
+*.pem

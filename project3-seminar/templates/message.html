@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block wrapclass %}narrow{% endblock %}
+{% block content %}
+<div class="card"><h2>{{ title }}</h2><p class="muted">{{ message }}</p><a class="btn ghost" href="{{ url_for('register') }}">Back to registration</a></div>
+{% endblock %}

@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Check-in Scanner{% endblock %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px">
+  <div><h1>Check-in Scanner</h1><p class="muted" style="margin:0">Scan the attendee's QR ticket with the camera, a USB barcode scanner, or type the ticket number.</p></div>
+  <div style="min-width:220px">
+    <div class="small muted"><b id="cCount">{{ s.checked }}</b> of <b id="cTotal">{{ s.total }}</b> checked in</div>
+    <div class="progress"><div id="cBar" style="width:{{ (s.checked / s.total * 100) if s.total else 0 }}%"></div></div>
+  </div>
+</div>
+
+<div class="ci-grid" style="margin-top:20px">
+  <div>
+    <div id="reader"></div>
+    <div class="toolbar">
+      <select id="cameraSelect" aria-label="Camera"><option value="">Select camera…</option></select>
+      <button class="btn" id="startBtn" type="button">Start camera</button>
+      <button class="btn ghost" id="stopBtn" type="button" style="display:none">Stop</button>
+    </div>
+    <p class="small muted" id="camHint">Tip: on phones, the camera only works over HTTPS (run <code>python app.py --https</code>) or on <code>localhost</code>.</p>
+
+    <form id="manualForm" class="card" style="padding:16px;margin-top:12px">
+      <label for="manual" style="margin-top:0">USB scanner / manual entry</label>
+      <div style="display:flex;gap:8px">
+        <input type="text" id="manual" placeholder="Scan here or type ticket no. e.g. SEM-2026-0001" autocomplete="off" autofocus>
+        <button class="btn" type="submit">Check in</button>
+      </div>
+      <div class="hint">USB barcode scanners act like a keyboard — keep this box focused and scan.</div>
+    </form>
+  </div>
+
+  <div>
+    <div class="result" id="result">
+      <div class="big" style="color:#999">Ready to scan</div>
+      <div class="muted">Waiting for a QR code…</div>
+    </div>
+    <h2 style="margin-top:24px">Recent check-ins</h2>
+    <ul class="recent" id="recent"><li class="muted">No check-ins yet.</li></ul>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='html5-qrcode.min.js') }}"></script>
+<script>
+const resultEl = document.getElementById('result');
+const recentEl = document.getElementById('recent');
+let scanner = null, lastCode = '', lastTime = 0, busy = false;
+
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function beep(ok){
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.frequency.value = ok ? 880 : 220; g.gain.value = 0.15;
+    o.start(); o.stop(ctx.currentTime + (ok ? 0.15 : 0.4));
+  } catch(e) {}
+}
+
+function show(data){
+  const p = data.participant || {};
+  let cls = 'bad', title = 'Invalid ticket';
+  if (data.status === 'checked_in') { cls = 'ok'; title = '✔ Checked In'; }
+  else if (data.status === 'duplicate') { cls = 'warn'; title = 'Already checked in'; }
+  else if (data.status === 'unauthorized') { title = 'Session expired'; }
+  resultEl.className = 'result ' + cls;
+  resultEl.innerHTML = `<div class="big">${title}</div>` +
+    (p.name ? `<div style="font-size:20px;font-weight:600;margin-top:6px">${esc(p.name)}</div>
+               <div>${esc(p.organization)} · ${esc(p.ticket_code)}</div>` : '') +
+    `<div class="small" style="margin-top:6px">${esc(data.message)}</div>`;
+  beep(data.status === 'checked_in');
+  if (data.stats) updateStats(data.stats);
+}
+
+function updateStats(s){
+  document.getElementById('cCount').textContent = s.checked;
+  document.getElementById('cTotal').textContent = s.total;
+  document.getElementById('cBar').style.width = (s.total ? s.checked / s.total * 100 : 0) + '%';
+}
+
+async function loadRecent(){
+  const r = await fetch('{{ url_for("api_recent") }}'); if (!r.ok) return;
+  const d = await r.json();
+  recentEl.innerHTML = d.recent.length ? d.recent.map(x =>
+    `<li><span><b>${esc(x.full_name)}</b><br><span class="muted small">${esc(x.organization)} · ${esc(x.ticket_code)}</span></span>
+         <span class="muted small">${esc(x.checked_in_at.slice(11))}</span></li>`).join('')
+    : '<li class="muted">No check-ins yet.</li>';
+  updateStats(d.stats);
+}
+
+async function submitCode(code){
+  code = (code || '').trim();
+  if (!code || busy) return;
+  const t = Date.now();
+  if (code === lastCode && t - lastTime < 3000) return; // ignore repeated frames of the same QR
+  lastCode = code; lastTime = t; busy = true;
+  try {
+    const r = await fetch('{{ url_for("api_checkin") }}', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({code})});
+    show(await r.json());
+    loadRecent();
+  } catch(e) {
+    show({status:'invalid', message:'Network error — is the server running?'});
+  } finally { busy = false; }
+}
+
+document.getElementById('manualForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const i = document.getElementById('manual');
+  lastCode = ''; submitCode(i.value); i.value = ''; i.focus();
+});
+
+// ---- camera scanning (html5-qrcode)
+const sel = document.getElementById('cameraSelect');
+async function listCameras(){
+  try {
+    const cams = await Html5Qrcode.getCameras();
+    sel.innerHTML = cams.map(c => `<option value="${c.id}">${esc(c.label || 'Camera')}</option>`).join('');
+    const back = cams.find(c => /back|rear|environment/i.test(c.label));
+    if (back) sel.value = back.id;
+    return cams.length;
+  } catch(e) { document.getElementById('camHint').textContent = 'Camera not available: ' + e; return 0; }
+}
+document.getElementById('startBtn').addEventListener('click', async () => {
+  if (!sel.value) { if (!await listCameras()) return; }
+  scanner = scanner || new Html5Qrcode('reader');
+  try {
+    await scanner.start(sel.value || {facingMode:'environment'}, {fps: 10, qrbox: (w, h) => { const s = Math.max(150, Math.floor(Math.min(w, h) * 0.75)); return {width: s, height: s}; }},
+      text => submitCode(text), () => {});
+    document.getElementById('startBtn').style.display = 'none';
+    document.getElementById('stopBtn').style.display = '';
+  } catch(e) { document.getElementById('camHint').textContent = 'Could not start camera: ' + e; }
+});
+document.getElementById('stopBtn').addEventListener('click', async () => {
+  if (scanner) await scanner.stop();
+  document.getElementById('startBtn').style.display = '';
+  document.getElementById('stopBtn').style.display = 'none';
+});
+loadRecent();
+setInterval(loadRecent, 5000); // keeps multiple check-in devices in sync
+</script>
+{% endblock %}

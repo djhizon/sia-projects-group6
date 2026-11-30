@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Register · {{ event.name }}{% endblock %}
+{% block wrapclass %}narrow{% endblock %}
+{% block content %}
+<div class="event">
+  <p class="muted small" style="margin:0;text-transform:uppercase;letter-spacing:.08em">Seminar Registration</p>
+  <h1>{{ event.name }}</h1>
+  <div class="meta"><span>📅 {{ event.date }}</span><span>📍 {{ event.venue }}</span></div>
+</div>
+
+<div class="card">
+  <h2>Your details</h2>
+  <p class="muted small" style="margin-top:-6px">Fill out the form below. Your QR code ticket will be sent to your email right after you register.</p>
+  {% if errors.form %}<div class="alert error">{{ errors.form }}</div>{% endif %}
+  <form method="post" id="regForm" novalidate>
+    <label for="full_name">Full name <span class="req">*</span></label>
+    <input type="text" id="full_name" name="full_name" value="{{ form.full_name }}" autocomplete="name"
+           placeholder="e.g. Juan A. Dela Cruz" required minlength="2" class="{{ 'invalid' if errors.full_name }}">
+    {% if errors.full_name %}<div class="err">{{ errors.full_name }}</div>{% endif %}
+
+    <label for="email">Email address <span class="req">*</span></label>
+    <input type="email" id="email" name="email" value="{{ form.email }}" autocomplete="email"
+           placeholder="you@example.com" required class="{{ 'invalid' if errors.email }}">
+    {% if errors.email %}<div class="err">{{ errors.email }}</div>{% else %}<div class="hint">Your ticket will be sent here — double-check for typos.</div>{% endif %}
+
+    <label for="organization">Organization / School <span class="req">*</span></label>
+    <input type="text" id="organization" name="organization" value="{{ form.organization }}" autocomplete="organization"
+           placeholder="e.g. ABC University" required class="{{ 'invalid' if errors.organization }}">
+    {% if errors.organization %}<div class="err">{{ errors.organization }}</div>{% endif %}
+
+    <label for="contact">Contact number <span class="req">*</span></label>
+    <input type="tel" id="contact" name="contact" value="{{ form.contact }}" autocomplete="tel" inputmode="tel"
+           placeholder="09171234567" required class="{{ 'invalid' if errors.contact }}">
+    {% if errors.contact %}<div class="err">{{ errors.contact }}</div>{% endif %}
+
+    <label for="position">Position / Year level <span class="opt">(optional)</span></label>
+    <input type="text" id="position" name="position" value="{{ form.position }}" placeholder="e.g. BSIT 3rd Year, IT Manager">
+
+    <label class="check" style="margin-top:20px">
+      <input type="checkbox" name="consent" value="1" {{ 'checked' if request.form.get('consent') }}>
+      <span>I agree that my information will be used only for this seminar's registration and attendance, in line with the Data Privacy Act of 2012.</span>
+    </label>
+    {% if errors.consent %}<div class="err">{{ errors.consent }}</div>{% endif %}
+
+    <button class="btn block" type="submit" id="submitBtn">Register &amp; get my QR ticket</button>
+  </form>
+</div>
+<p class="footer">Already registered? Check your inbox (and spam folder) for your ticket.</p>
+{% endblock %}
+{% block scripts %}
+<script>
+  // light client-side validation for faster feedback (server validates too)
+  const f = document.getElementById('regForm');
+  f.addEventListener('submit', e => {
+    let ok = true;
+    f.querySelectorAll('input[required]').forEach(i => {
+      const bad = !i.checkValidity() || !i.value.trim();
+      i.classList.toggle('invalid', bad); if (bad) ok = false;
+    });
+    if (!ok) { e.preventDefault(); f.querySelector('.invalid').focus(); return; }
+    const b = document.getElementById('submitBtn'); b.disabled = true; b.textContent = 'Registering…';
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Email Outbox{% endblock %}
+{% block content %}
+<h1>Email Outbox</h1>
+<p class="muted">Every ticket email is saved here (as <code>.html</code> preview and <code>.eml</code> file in the <code>outbox/</code> folder), even when it is also sent through SMTP. Use this to verify the email content and QR code display.</p>
+<div class="ci-grid" style="grid-template-columns:300px 1fr">
+  <div class="table-wrap" style="max-height:640px;overflow:auto">
+    <table class="data">
+      <thead><tr><th>Saved emails ({{ files|length }})</th></tr></thead>
+      <tbody>
+      {% for f in files %}
+        <tr><td><a href="#" onclick="document.getElementById('pv').src='{{ url_for('outbox_file', filename=f) }}';return false;">{{ f[16:-5] }}</a><br><span class="muted small">{{ f[:4] }}-{{ f[4:6] }}-{{ f[6:8] }} {{ f[9:11] }}:{{ f[11:13] }}:{{ f[13:15] }}</span></td></tr>
+      {% else %}
+        <tr><td class="muted">No emails yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <iframe id="pv" title="Email preview" style="width:100%;height:640px;border:1px solid var(--line);border-radius:10px"
+          src="{{ url_for('outbox_file', filename=files[0]) if files else 'about:blank' }}"></iframe>
+</div>
+{% endblock %}

@@ -1,0 +1,7 @@
+flask>=3.0
+qrcode[pil]>=7.4
+pillow>=10.0
+python-dotenv>=1.0
+certifi>=2024.0     # trusted CA list for HTTPS calls to Microsoft Graph
+cryptography>=42.0   # needed for: Microsoft Graph email (EMAIL_PROVIDER=graph) and python app.py --https
+# supabase>=2.0      # TEMPLATE: uncomment when you finish supabase_service.py

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Ticket {{ p.ticket_code }}{% endblock %}
+{% block wrapclass %}narrow{% endblock %}
+{% block content %}
+{% if new %}
+  {% if p.email_status == 'sent' %}
+  <div class="alert ok">✅ You're registered! We've emailed your QR ticket to <b>{{ p.email }}</b>.</div>
+  {% elif p.email_status == 'saved' %}
+  <div class="alert ok">✅ You're registered! Your QR ticket email has been generated for <b>{{ p.email }}</b>.</div>
+  {% else %}
+  <div class="alert error">You're registered, but we couldn't send the email right now. Please save or screenshot this ticket.</div>
+  {% endif %}
+{% endif %}
+<div class="card ticket">
+  <p class="muted small" style="margin:0;text-transform:uppercase;letter-spacing:.08em">Your QR ticket</p>
+  <h1 style="font-size:22px">{{ event.name }}</h1>
+  <img src="{{ url_for('qr_image', filename=p.qr_file) }}" alt="QR code for {{ p.ticket_code }}" id="qrImg">
+  <table class="kv">
+    <tr><td>Ticket No.</td><td><b>{{ p.ticket_code }}</b></td></tr>
+    <tr><td>Name</td><td>{{ p.full_name }}</td></tr>
+    <tr><td>Email</td><td>{{ p.email }}</td></tr>
+    <tr><td>Organization</td><td>{{ p.organization }}</td></tr>
+    <tr><td>Date</td><td>{{ event.date }}</td></tr>
+    <tr><td>Venue</td><td>{{ event.venue }}</td></tr>
+    <tr><td>Status</td><td>{% if p.checked_in %}<span class="pill ok">Checked in · {{ p.checked_in_at }}</span>{% else %}<span class="pill gray">Not yet checked in</span>{% endif %}</td></tr>
+  </table>
+  <div class="noprint" style="display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap">
+    <a class="btn" href="{{ url_for('qr_image', filename=p.qr_file) }}" download="{{ p.ticket_code }}.png">Download QR</a>
+    <button class="btn ghost" onclick="window.print()">Print ticket</button>
+  </div>
+  <p class="muted small" style="margin-top:16px">Present this QR code at the registration desk on the event day.</p>
+</div>
+{% endblock %}

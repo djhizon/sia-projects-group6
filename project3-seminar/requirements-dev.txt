@@ -1,0 +1,4 @@
+# For running the automated tests:  python -m pip install -r requirements-dev.txt
+-r requirements.txt
+pytest>=8.0
+zxing-cpp>=2.2       # lets the tests decode the QR image
